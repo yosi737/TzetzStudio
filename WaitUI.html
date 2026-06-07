@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html dir="rtl">
+<head>
+ <base target="_top">
+ <style>
+   body { font-family: 'Segoe UI', Tahoma, Arial, sans-serif; padding: 15px; color: #333; background-color: #f8f9fa; text-align: center; }
+   h3 { color: #d93025; margin-top: 0; }
+   p { font-size: 14px; line-height: 1.5; }
+   .btn { display: inline-block; width: 90%; padding: 10px; margin-top: 10px; text-decoration: none; border-radius: 5px; font-weight: bold; font-size: 14px; border: none; cursor: pointer; }
+   .btn-blue { background-color: #1a73e8; color: white; }
+   .btn-blue:hover { background-color: #1557b0; }
+   .btn-magic { background-color: #9333ea; color: white; border: 1px solid #7e22ce; }
+   .btn-magic:hover { background-color: #7e22ce; }
+   .btn-outline { background-color: white; color: #5f6368; border: 1px solid #dadce0; width: auto; padding: 8px 15px; }
+   .spinner { display: inline-block; width: 40px; height: 40px; border: 4px solid rgba(26,115,232,0.2); border-radius: 50%; border-top-color: #1a73e8; animation: spin 1s ease-in-out infinite; margin-top: 15px; }
+   @keyframes spin { to { transform: rotate(360deg); } }
+   #radarBox { background: white; border-radius: 8px; padding: 15px; margin-top: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+   .hidden { display: none; }
+   .success-text { color: #188038; font-weight: bold; font-size: 18px; margin-bottom: 10px; }
+ </style>
+</head>
+<body>
+
+
+ <!-- מסך ההמתנה הראשי עם בחירת המסלול -->
+ <div id="mainUI">
+   <h3>⚠️ קובץ Word זוהה</h3>
+   <p>כיצד תרצה להמשיך?</p>
+  
+   <button class="btn btn-magic" onclick="runAutoMagic()">🪄 המר וסרוק אוטומטית (מוחק עקבות בסיום)</button>
+  
+   <div style="margin: 15px 0; border-bottom: 1px solid #ddd;"></div>
+  
+   <p style="font-size:12px; color:#5f6368;">או: המרה קבועה וידנית (כדי לא לעשות זאת שוב בעתיד)</p>
+   <a href="<?= fileUrl ?>" target="_blank" class="btn btn-blue" onclick="startPolling()">🔗 פתח קובץ, שמור כ-Docs, והמערכת תזהה אותך</a>
+  
+   <div id="radarBox" class="hidden">
+     <div class="spinner"></div>
+     <p style="margin-top: 10px; font-weight: bold; color: #1a73e8;">הרדאר פועל ברקע...</p>
+   </div>
+ </div>
+
+
+ <!-- מסך פעולת ה"קסם" -->
+ <div id="magicUI" class="hidden">
+   <h3 style="color:#9333ea;">🪄 קסם בפעולה</h3>
+   <div class="spinner" style="border-top-color: #9333ea;"></div>
+   <p>ממיר את הקובץ, סורק חוסרים, ומוחק את העותק...<br><small>זה עשוי לקחת כ-10 שניות.</small></p>
+ </div>
+
+
+ <!-- מסך סיום פעולת ה"קסם" -->
+ <div id="resultUI" class="hidden"></div>
+
+
+ <!-- מסך אישור רדאר ידני -->
+ <div id="confirmUI" class="hidden">
+   <div class="success-text">🎉 מצאתי קובץ חדש!</div>
+   <p><b id="newFileName"></b></p>
+   <button class="btn btn-blue" onclick="confirmYes()">✅ כן, המשך סריקה ועדכן קישור</button>
+   <button class="btn btn-outline" style="margin-top:10px;" onclick="confirmNo()">❌ תמשיך לחפש</button>
+ </div>
+
+
+ <script>
+   const folderId = "<?= folderId ?>";
+   const fileId = "<?= fileId ?>";
+   const activeRow = <?= activeRow ?>;
+   const projectName = "<?= projectName ?>";
+   const categoryName = "<?= categoryName ?>";
+  
+   let pollingInterval;
+   let lastFoundId = null;
+
+
+   // ----- נתיב 1: כפתור הקסם -----
+   function runAutoMagic() {
+     document.getElementById("mainUI").style.display = "none";
+     document.getElementById("magicUI").style.display = "block";
+    
+     // קורא לפונקציית ההמרה, סריקה ומחיקה אוטומטית שכתבנו ב-Code.gs
+     google.script.run
+       .withSuccessHandler(onMagicSuccess)
+       .withFailureHandler(onMagicError)
+       .autoConvertScanAndTrash(fileId, activeRow, projectName, categoryName);
+   }
+  
+   function onMagicSuccess(res) {
+     document.getElementById("magicUI").style.display = "none";
+     const resultDiv = document.getElementById("resultUI");
+     resultDiv.style.display = "block";
+    
+     if (res.success) {
+       resultDiv.innerHTML = `<h3 style="color:#188038;">✅ הושלם בהצלחה</h3><p>${res.message}</p>`;
+     } else {
+       resultDiv.innerHTML = `<h3 style="color:#d93025;">⚠️ בעיה קלה</h3><p>${res.message}</p>`;
+     }
+     setTimeout(closeModal, 2500);
+   }
+  
+   function onMagicError(err) {
+     document.getElementById("magicUI").style.display = "none";
+     document.getElementById("resultUI").style.display = "block";
+     document.getElementById("resultUI").innerHTML = `<h3 style="color:#d93025;">❌ שגיאת שרת</h3><p>${err.message}</p>`;
+     setTimeout(closeModal, 3500);
+   }
+
+
+   // ----- נתיב 2: הרדאר הידני -----
+   function startPolling() {
+     document.getElementById("radarBox").style.display = "block";
+     pollingInterval = setInterval(checkRadar, 5000);
+   }
+
+
+   function checkRadar() {
+     google.script.run.withSuccessHandler(onRadarResponse).checkForConvertedDoc(folderId);
+   }
+
+
+   function onRadarResponse(file) {
+     if (file && file.id !== lastFoundId) {
+       lastFoundId = file.id;
+       clearInterval(pollingInterval);
+       document.getElementById("mainUI").style.display = "none";
+       document.getElementById("confirmUI").style.display = "block";
+       document.getElementById("newFileName").innerText = file.name;
+     }
+   }
+
+
+   function confirmYes() {
+     document.getElementById("confirmUI").innerHTML = "<div class='spinner'></div><p>מעדכן קישור וסורק...</p>";
+     google.script.run.withSuccessHandler(closeModal).continueScanWithNewDoc(lastFoundId, activeRow, projectName, categoryName);
+     setTimeout(closeModal, 1500);
+   }
+
+
+   function confirmNo() {
+     document.getElementById("confirmUI").style.display = "none";
+     document.getElementById("mainUI").style.display = "block";
+     startPolling();
+   }
+
+
+   function closeModal() { google.script.host.close(); }
+ </script>
+</body>
+</html>

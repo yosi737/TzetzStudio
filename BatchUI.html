@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html dir="rtl">
+<head>
+ <base target="_top">
+ <style>
+   body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 20px; background-color: #f8f9fa; color: #333; }
+   h2 { color: #1a73e8; border-bottom: 2px solid #1a73e8; padding-bottom: 5px; font-size: 18px; }
+   .category-box { background: white; border-radius: 8px; padding: 15px; margin-bottom: 15px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+   .category-title { font-weight: bold; font-size: 16px; margin-bottom: 10px; color: #5f6368; }
+   .project-item { margin-bottom: 8px; font-size: 14px; display: flex; align-items: center; }
+   .project-item input { margin-left: 10px; cursor: pointer; }
+   .deadline { font-size: 12px; color: #d93025; margin-right: 10px; background: #fce8e6; padding: 2px 6px; border-radius: 4px; }
+   #scanBtn { width: 100%; padding: 12px; background-color: #1a73e8; color: white; border: none; border-radius: 5px; font-size: 16px; font-weight: bold; cursor: pointer; transition: background 0.2s; margin-top: 10px; }
+   #scanBtn:hover { background-color: #1557b0; }
+   #scanBtn:disabled { background-color: #9aa0a6; cursor: not-allowed; }
+   #statusArea { margin-top: 15px; padding: 10px; border-radius: 5px; font-size: 14px; display: none; }
+   .report-box { background: #e8f0fe; padding: 15px; border-radius: 5px; margin-top: 20px; display:none; }
+   .error-text { color: #d93025; font-size: 13px; }
+   .loader { display: inline-block; width: 16px; height: 16px; border: 3px solid rgba(255,255,255,.3); border-radius: 50%; border-top-color: #fff; animation: spin 1s ease-in-out infinite; margin-left: 10px; vertical-align: middle; }
+   @keyframes spin { to { transform: rotate(360deg); } }
+ </style>
+</head>
+<body>
+
+
+ <h2>🚀 לוח סריקה אצווה (מוכנים לסריקה)</h2>
+ <div id="content">טוען פרויקטים מתוך הגיליון...</div>
+  <button id="scanBtn" onclick="startScan()" style="display:none;">התחל סריקה לכל המסומנים</button>
+  <div id="statusArea"></div>
+ <div id="reportBox" class="report-box"></div>
+
+
+ <script>
+   // מיד כשהדף עולה, מבקש מהשרת את רשימת הפרויקטים המוכנים
+   google.script.run.withSuccessHandler(renderProjects).getReadyProjects();
+
+
+   function renderProjects(projects) {
+     const content = document.getElementById('content');
+    
+     if (projects.length === 0) {
+       content.innerHTML = "<p>🎉 אין פרויקטים שממתינים לסריקה (עברו הקלטה ולא נסרקו).</p>";
+       return;
+     }
+
+
+     // קיבוץ לפי קטגוריות
+     const grouped = {};
+     projects.forEach(p => {
+       if (!grouped[p.category]) grouped[p.category] = [];
+       grouped[p.category].push(p);
+     });
+
+
+     let html = "";
+     for (const category in grouped) {
+       html += `<div class="category-box">
+                  <div class="category-title">📂 ${category} (${grouped[category].length})</div>`;
+      
+       grouped[category].forEach(p => {
+         html += `<label class="project-item">
+                    <input type="checkbox" class="proj-checkbox" value="${p.row}">
+                    <span>${p.project}</span>
+                    <span class="deadline">יעד: ${p.deadline}</span>
+                  </label>`;
+       });
+       html += `</div>`;
+     }
+    
+     content.innerHTML = html;
+     document.getElementById('scanBtn').style.display = 'block';
+   }
+
+
+   function startScan() {
+     const checkboxes = document.querySelectorAll('.proj-checkbox:checked');
+     if (checkboxes.length === 0) {
+       alert("אנא סמן לפחות פרויקט אחד לסריקה.");
+       return;
+     }
+
+
+     const selectedRows = Array.from(checkboxes).map(cb => parseInt(cb.value));
+    
+     const btn = document.getElementById('scanBtn');
+     btn.disabled = true;
+     btn.innerHTML = `סורק ${selectedRows.length} קבצים ברקע... <span class="loader"></span>`;
+    
+     const statusArea = document.getElementById('statusArea');
+     statusArea.style.display = 'block';
+     statusArea.style.backgroundColor = '#fef7e0';
+     statusArea.innerHTML = "הסריקה מתבצעת. פעולה זו עשויה לקחת מספר דקות בהתאם לכמות. אנא אל תסגור את החלון.";
+
+
+     // שולח את המספרים של השורות לקוד ה-GS
+     google.script.run.withSuccessHandler(showReport).runBatchScan(selectedRows);
+   }
+
+
+   function showReport(report) {
+     document.getElementById('scanBtn').style.display = 'none';
+     document.getElementById('statusArea').style.display = 'none';
+    
+     const rb = document.getElementById('reportBox');
+     rb.style.display = 'block';
+    
+     let rHtml = `<h3>✅ הסריקה הסתיימה!</h3>`;
+     rHtml += `<p>הוזנו <b>${report.totalMissingAdded}</b> חוסרים חדשים לטבלה מכלל הפרויקטים.</p>`;
+    
+     if (report.success.length > 0) {
+       rHtml += `<h4>נסרקו בהצלחה:</h4><ul>`;
+       report.success.forEach(s => {
+         rHtml += `<li>${s.name} <small>(${s.count} חוסרים)</small></li>`;
+       });
+       rHtml += `</ul>`;
+     }
+
+
+     if (report.skippedNoLink.length > 0) {
+       rHtml += `<h4 style="color:#d93025;">🛑 דולגו (חסר קישור בעמודה AN):</h4><ul>`;
+       report.skippedNoLink.forEach(s => {
+         rHtml += `<li class="error-text">${s}</li>`;
+       });
+       rHtml += `</ul>`;
+     }
+    
+     if (report.errors.length > 0) {
+       rHtml += `<h4>⚠️ תקלות אחרות:</h4><ul>`;
+       report.errors.forEach(e => {
+         rHtml += `<li class="error-text">${e}</li>`;
+       });
+       rHtml += `</ul>`;
+     }
+    
+     rb.innerHTML = rHtml;
+   }
+ </script>
+</body>
+</html>

@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>מעקב פרוייקטים | אולפן צאצאינו</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+ :root { --primary: #4f46e5; --bg: #0f172a; --surface: #1e293b; --text: #f8fafc; --muted: #94a3b8; --accent: #deff9a; --success: #10b981; --warning: #f59e0b; --border: rgba(255,255,255,0.1); }
+ body { font-family: 'Rubik', sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 24px; }
+ .container { max-width: 1500px; margin: 0 auto; }
+ header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; border-bottom: 1px solid var(--border); padding-bottom: 20px; }
+ h1 { font-size: 28px; margin: 0; color: var(--accent); }
+ .split-radar { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 40px; }
+ .radar-panel { background: rgba(255,255,255,0.02); border: 1px solid var(--border); border-radius: 16px; padding: 20px; }
+ .section-title { font-size: 18px; margin-bottom: 20px; color: #fff; display: flex; align-items: center; gap: 10px; font-weight: 700; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+ .closest-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; }
+ .radar-card { background: var(--surface); padding: 16px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); border: 1px solid rgba(255,255,255,0.05); }
+ .radar-card h3 { margin: 0 0 10px 0; font-size: 15px; color: #fff; line-height: 1.4; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+ .radar-meta { font-size: 13px; color: var(--muted); }
+ .diskav-list { display: flex; flex-direction: column; gap: 10px; max-height: 380px; overflow-y: auto; padding-right: 5px; }
+ .diskav-list::-webkit-scrollbar { width: 6px; }
+ .diskav-list::-webkit-scrollbar-thumb { background: #475569; border-radius: 3px; }
+ .dense-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; }
+ .main-table-wrap { background: var(--surface); border-radius: 16px; overflow-x: auto; box-shadow: 0 10px 30px rgba(0,0,0,0.3); width: 100%; }
+ table { width: 100%; border-collapse: collapse; text-align: right; min-width: 600px; }
+ th { background: rgba(255,255,255,0.05); padding: 18px; font-size: 14px; color: var(--muted); border-bottom: 1px solid var(--border); }
+ td { padding: 18px; border-bottom: 1px solid rgba(255,255,255,0.05); }
+ tr:hover { background: rgba(255,255,255,0.02); }
+ .badge { padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 600; display: inline-block; white-space: nowrap; }
+ .badge-urgent { background: #fef2f2; color: #ef4444; border: 1px solid #fca5a5; padding: 2px 6px; font-size: 11px; margin-right: 5px; }
+ .missing-badge { cursor: pointer; transition: 0.2s; box-shadow: 0 2px 8px rgba(239, 68, 68, 0.4); }
+ .missing-badge:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(239, 68, 68, 0.6); }
+ .filter-bar { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+ .filter-btn { background: var(--surface); border: 1px solid var(--border); color: var(--text); padding: 8px 16px; border-radius: 20px; cursor: pointer; font-size: 13px; font-family: 'Rubik'; transition: 0.2s; }
+ .filter-btn.active { background: var(--accent); color: var(--bg); font-weight: 700; border-color: var(--accent); }
+ .loader { position: fixed; top: 24px; left: 24px; color: var(--accent); font-size: 14px; display: none; z-index: 100; }
+ .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(5px); display: flex; justify-content: center; align-items: center; z-index: 1000; opacity: 0; pointer-events: none; transition: 0.3s; }
+ .modal-overlay.active { opacity: 1; pointer-events: auto; }
+ .modal-content { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; width: 90%; max-width: 800px; max-height: 85vh; display: flex; flex-direction: column; box-shadow: 0 20px 40px rgba(0,0,0,0.5); transform: translateY(20px); transition: 0.3s; }
+ .modal-overlay.active .modal-content { transform: translateY(0); }
+ .modal-header { padding: 20px 24px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+ .modal-header h2 { margin: 0; color: #fff; font-size: 20px; display: flex; align-items: center; gap: 10px; }
+ .close-btn { background: transparent; border: none; color: var(--muted); font-size: 24px; cursor: pointer; transition: 0.2s; padding: 0; }
+ .close-btn:hover { color: #fff; }
+ .modal-body { padding: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+ .action-btn { background: var(--primary); color: white; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-family: 'Rubik'; font-size: 12px; font-weight: 600; transition: 0.2s; }
+ .action-btn:hover:not(:disabled) { background: #4338ca; }
+ .action-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+ @media (max-width: 900px) {
+   body { padding: 12px; }
+   header { flex-direction: column; align-items: flex-start; gap: 12px; text-align: right; }
+   h1 { font-size: 24px; }
+   .loader { top: auto; bottom: 16px; left: 16px; background: rgba(30, 41, 59, 0.9); padding: 8px 16px; border-radius: 20px; box-shadow: 0 4px 10px rgba(0,0,0,0.3); border: 1px solid var(--border); }
+   .split-radar { grid-template-columns: 1fr; gap: 16px; margin-bottom: 24px; }
+   .closest-grid { grid-template-columns: 1fr; gap: 12px; }
+   .dense-card { flex-direction: column; align-items: flex-start; gap: 12px; }
+   .dense-card > div:last-child { width: 100%; text-align: right; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 8px; }
+   th, td { padding: 12px; font-size: 13px; }
+ }
+</style>
+</head>
+<body>
+
+
+<div class="loader" id="loader"><i class="fas fa-sync fa-spin"></i> מסנכרן...</div>
+
+
+<div class="container">
+ <header>
+   <div>
+     <h1>📺 הפקות צאצאינו</h1>
+     <p style="color:var(--muted); margin:5px 0 0 0;">מעקב פרוייקטים לייב</p>
+   </div>
+   <div id="lastUpdate" style="font-size:12px; color:var(--muted);">עדכון אחרון: טוען נתונים...</div>
+ </header>
+
+
+ <div class="split-radar">
+   <div class="radar-panel">
+     <div class="section-title"><i class="fas fa-clock" style="color:var(--warning)"></i> 6 הפרויקטים הקרובים ליעד</div>
+     <div class="closest-grid" id="closestGrid"></div>
+   </div>
+
+
+   <div class="radar-panel">
+     <div class="section-title"><i class="fas fa-compact-disc" style="color:var(--accent)"></i> ראדר דיסק אב (מתועדף לפי אחוזים)</div>
+     <div class="diskav-list" id="diskAvList"></div>
+   </div>
+ </div>
+
+
+ <div class="filter-bar" id="stageFilters">
+   <button class="filter-btn active" data-stage="all" onclick="filterByStage('all', this)">כל השלבים</button>
+ </div>
+
+
+ <div class="main-table-wrap">
+   <table>
+     <thead>
+       <tr>
+         <th>קטגוריה</th>
+         <th>שם הפרויקט</th>
+         <th>שלב נוכחי בתהליך</th>
+         <th>תאריך יעד</th>
+         <th>התקדמות</th>
+       </tr>
+     </thead>
+     <tbody id="monitor-tbody"></tbody>
+   </table>
+ </div>
+</div>
+
+
+<div id="missingModal" class="modal-overlay" onclick="closeModal(event)">
+ <div class="modal-content" onclick="event.stopPropagation()">
+   <div class="modal-header">
+     <h2 id="modalTitle"><i class="fas fa-exclamation-triangle" style="color:var(--danger)"></i> חוסרים בפרויקט</h2>
+     <button class="close-btn" onclick="closeModal()"><i class="fas fa-times"></i></button>
+   </div>
+   <div class="modal-body main-table-wrap" style="border-radius: 0 0 16px 16px; box-shadow: none;">
+     <table>
+       <thead>
+         <tr>
+           <th>דמות</th>
+           <th>שחקן</th>
+           <th>טקסט חסר</th>
+           <th>פעולה</th>
+         </tr>
+       </thead>
+       <tbody id="modal-tbody"></tbody>
+     </table>
+   </div>
+ </div>
+</div>
+
+
+<script>
+ let allProjects = []; let allMissing = []; let activeStageFilter = 'all';
+ const STAGE_NAMES = ['כתיבה - ש.מנדל', 'הגהת טקסט - ח.רוז', 'הכנה להפקה - ל. שפיגלר', 'תיאום שחקנים והקלטה - י. יוטקובסקי', 'הושבות - ל. שפיגלר', 'עריכת אודיו ומיקס - י. שפיגלר', 'הגהת אודיו - ח. רוז', 'תיקונים - י. שפיגלר', 'אישור סופי - ח. רוז', 'העלאה לבוט - ח. קנפלמכר'];
+
+
+ document.addEventListener('DOMContentLoaded', () => { fetchData(); setInterval(fetchData, 30000); });
+
+
+ function getStageBadgeHTML(stageNum, text) {
+   const colors = { 1: { bg: '#f4cccc', c: '#000' }, 2: { bg: '#c9daf8', c: '#000' }, 3: { bg: '#f9cb9c', c: '#000' }, 4: { bg: '#93c47d', c: '#000' }, 5: { bg: '#fff2cc', c: '#000' }, 6: { bg: '#c27ba0', c: '#fff' }, 7: { bg: '#00ffff', c: '#000' }, 8: { bg: '#ffe599', c: '#000' }, 9: { bg: '#ffff00', c: '#000' }, 10: { bg: '#ea9999', c: '#000' }, 11: { bg: '#000000', c: '#fff' } };
+   const style = colors[stageNum] || colors[11];
+   return `<span class="badge" style="background-color: ${style.bg}; color: ${style.c}; border: 1px solid rgba(255,255,255,0.15); box-shadow: 0 2px 4px rgba(0,0,0,0.2);">${esc(text)}</span>`;
+ }
+
+
+ function getMissingBadgeHTML(projectName) {
+   const projectMissing = allMissing.filter(m => m.project === projectName && m.status !== 'הושלם');
+   if (projectMissing.length > 0) return `<span class="badge badge-urgent missing-badge" data-project="${esc(projectName)}" onclick="showMissingModal(this.getAttribute('data-project'))"><i class="fas fa-exclamation-triangle"></i> חוסרים פעילים (${projectMissing.length})</span>`;
+   return '';
+ }
+
+
+ function parseDateStrict(dateStr) {
+   if (!dateStr) return new Date(2100, 0, 1);
+   const parts = dateStr.split('/'); if (parts.length !== 3) return new Date(2100, 0, 1);
+   return new Date(parts[2], parts[1] - 1, parts[0]);
+ }
+
+
+ function getProjectCurrentStage(p) {
+   const nextObj = p.stages.find(s => !s.done); return nextObj ? nextObj.num : 11;
+ }
+
+
+ function fetchData() {
+   document.getElementById('loader').style.display = 'block';
+   google.script.run
+     .withSuccessHandler(data => {
+       allMissing = data.missing || [];
+       const today = new Date(); today.setHours(0,0,0,0);
+       const nextMonth = new Date(today); nextMonth.setDate(today.getDate() + 30);
+       allProjects = (data.projects || []).filter(p => {
+         const currentStageNum = getProjectCurrentStage(p);
+         if (currentStageNum === 11) { const sDate = parseDateStrict(p.sendDate || p.deadline); if (sDate < today || sDate > nextMonth) return false; }
+         return true;
+       });
+       renderSplitRadar(); renderFilters(); renderTable();
+       document.getElementById('loader').style.display = 'none';
+       document.getElementById('lastUpdate').innerText = "סונכרן לאחרונה: " + new Date().toLocaleTimeString('he-IL');
+     })
+     .withFailureHandler(err => { document.getElementById('loader').style.display = 'none'; })
+     .getAllDashboardData();
+ }
+
+
+ function renderSplitRadar() {
+   const closestGrid = document.getElementById('closestGrid'), diskAvList = document.getElementById('diskAvList');
+   let sortedByDate = [...allProjects].sort((a, b) => parseDateStrict(a.deadline) - parseDateStrict(b.deadline));
+   let closest6 = sortedByDate.slice(0, 6);
+
+
+   if (closest6.length === 0) closestGrid.innerHTML = '<p style="color:var(--muted); font-size:14px;">אין פרויקטים במערכת.</p>';
+   else {
+     closestGrid.innerHTML = closest6.map(p => {
+       const currentStageNum = getProjectCurrentStage(p), isDone = currentStageNum === 11, stageNameFull = STAGE_NAMES[currentStageNum - 1] || 'הושלם!';
+       let statusBadge = getStageBadgeHTML(currentStageNum, isDone ? 'הושלם!' : 'שלב ' + currentStageNum);
+       let urgentBadge = (p.urgency === 'urgent' && !isDone) ? '<span class="badge badge-urgent">🔴 דחוף</span>' : '';
+       let missingBadge = getMissingBadgeHTML(p.name);
+       return `<div class="radar-card" style="${isDone ? 'border-right-color: #10b981; opacity: 0.85;' : ''}">
+           <h3>${urgentBadge} ${missingBadge} ${esc(p.category)} - ${esc(p.name)}</h3>
+           <div class="radar-meta"><div style="margin-bottom:8px;"><i class="fas fa-calendar-alt"></i> יעד: <strong>${esc(p.deadline) || '-'}</strong></div>
+             <div style="display:flex; justify-content:space-between; align-items:center; gap: 5px;">${statusBadge}${!isDone ? `<small style="color:var(--warning); text-align:left;">${esc(stageNameFull)}</small>` : ''}</div>
+           </div></div>`;
+     }).join('');
+   }
+
+
+   let diskAv = allProjects.filter(p => (p.category || '').includes('דיסק אב'));
+   diskAv.sort((a, b) => { if (a.progress !== b.progress) return a.progress - b.progress; return parseDateStrict(a.deadline) - parseDateStrict(b.deadline); });
+
+
+   if (diskAv.length === 0) diskAvList.innerHTML = '<p style="color:var(--muted); padding:10px;">אין פרויקטים תחת דיסק אב כרגע.</p>';
+   else {
+     diskAvList.innerHTML = diskAv.map(p => {
+       const currentStageNum = getProjectCurrentStage(p), isDone = currentStageNum === 11;
+       let urgentBadge = (p.urgency === 'urgent' && !isDone) ? '<span class="badge badge-urgent">🔴 דחוף</span>' : '';
+       let missingBadge = getMissingBadgeHTML(p.name);
+       return `<div class="dense-card" style="${isDone ? 'border-right: 3px solid #10b981; opacity: 0.7;' : ''}">
+           <div style="flex:1;"><div style="font-weight:600; font-size:14px; color:#fff;">${urgentBadge} ${missingBadge} ${esc(p.name)}</div>
+             <div style="font-size:12px; color:var(--muted); margin-top:4px;"><i class="fas fa-calendar-alt"></i> יעד: ${esc(p.deadline) || '-'} ${isDone ? '<span style="color:#10b981; margin-right:8px;"><i class="fas fa-check"></i> הושלם!</span>' : ''}</div>
+           </div><div><div style="font-size:13px; margin-bottom:4px; font-weight:600; color:${isDone ? '#10b981' : 'var(--accent)'};">התקדמות: ${p.progress}%</div>
+             <div style="width:120px; height:6px; background:#334155; border-radius:3px; overflow:hidden;"><div style="width:${p.progress}%; height:100%; background:${isDone ? '#000000' : 'var(--accent)'}; border-radius:3px;"></div></div>
+           </div></div>`;
+     }).join('');
+   }
+ }
+
+
+ function renderFilters() {
+   const container = document.getElementById('stageFilters'), stages = [1,2,3,4,5,6,7,8,9,10,11];
+   container.innerHTML = '';
+   const allBtn = document.createElement('button'); allBtn.className = 'filter-btn' + (activeStageFilter === 'all' ? ' active' : ''); allBtn.innerText = 'כל השלבים'; allBtn.onclick = () => filterByStage('all', allBtn); container.appendChild(allBtn);
+
+
+   const missingCount = allProjects.filter(p => allMissing.some(m => m.project === p.name && m.status !== 'הושלם')).length;
+   if (missingCount > 0) {
+     const missingBtn = document.createElement('button'); missingBtn.className = 'filter-btn' + (activeStageFilter === 'missing' ? ' active' : ''); missingBtn.innerHTML = `<i class="fas fa-exclamation-triangle" style="color:#ef4444;"></i> מציג חוסרים (${missingCount})`; missingBtn.onclick = () => filterByStage('missing', missingBtn); container.appendChild(missingBtn);
+   }
+
+
+   stages.forEach(s => {
+     const count = allProjects.filter(p => getProjectCurrentStage(p) === s).length;
+     if (count > 0) {
+       const btn = document.createElement('button'); btn.className = 'filter-btn' + (activeStageFilter == s ? ' active' : ''); btn.innerText = `${s === 11 ? 'הושלם!' : STAGE_NAMES[s - 1]} (${count})`; btn.onclick = () => filterByStage(s, btn); container.appendChild(btn);
+     }
+   });
+ }
+
+
+ function filterByStage(stage, btn) { document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); activeStageFilter = stage; renderTable(); }
+
+
+ function renderTable() {
+   const tbody = document.getElementById('monitor-tbody');
+   const filtered = allProjects.filter(p => {
+     if (activeStageFilter === 'all') return true;
+     if (activeStageFilter === 'missing') return allMissing.some(m => m.project === p.name && m.status !== 'הושלם');
+     return getProjectCurrentStage(p) == activeStageFilter;
+   });
+
+
+   if(filtered.length === 0) { tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding: 20px; color: var(--muted);">אין פרויקטים להצגה</td></tr>'; return; }
+
+
+   tbody.innerHTML = filtered.map(p => {
+     const currentStageNum = getProjectCurrentStage(p), stageNameFull = currentStageNum === 11 ? 'הושלם!' : (STAGE_NAMES[currentStageNum - 1] || 'לא ידוע'), isDone = currentStageNum === 11;
+     let urgentBadge = (p.urgency === 'urgent' && !isDone) ? '<span class="badge badge-urgent">🔴 דחוף</span>' : '';
+     let missingBadge = getMissingBadgeHTML(p.name);
+
+
+     return `<tr>
+         <td><small style="color:var(--muted)">${esc(p.category)}</small></td>
+         <td><strong>${esc(p.name)}</strong> ${urgentBadge} ${missingBadge}</td>
+         <td>${getStageBadgeHTML(currentStageNum, stageNameFull)}</td>
+         <td>${esc(p.deadline) || '-'}</td>
+         <td><div style="display:flex; align-items:center; gap:8px;">
+             <div style="width:100px; height:6px; background:#334155; border-radius:3px; overflow:hidden;"><div style="width:${p.progress}%; height:100%; background:${isDone ? '#000000' : 'var(--accent)'}; border-radius:3px;"></div></div>
+             <small style="color:var(--muted); font-size:12px;">${p.progress}%</small>
+           </div></td></tr>`;
+   }).join('');
+ }
+
+
+ function showMissingModal(projectName) {
+   const projectMissing = allMissing.filter(m => m.project === projectName && m.status !== 'הושלם');
+   document.getElementById('modalTitle').innerHTML = `<i class="fas fa-exclamation-triangle" style="color:var(--danger)"></i> חוסרים: ${esc(projectName)}`;
+   const tbody = document.getElementById('modal-tbody');
+   if (projectMissing.length === 0) { tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; padding: 20px;">כל החוסרים בפרויקט זה הושלמו! 🎉</td></tr>'; }
+   else {
+     tbody.innerHTML = projectMissing.map(m => `<tr>
+         <td><small style="color:var(--muted)">${esc(m.role)}</small></td>
+         <td><strong>${esc(m.actor)}</strong></td>
+         <td style="max-width:250px; white-space:normal; line-height:1.4;">${esc(m.text)}</td>
+         <td style="text-align: center;"><button class="action-btn" onclick="markMissingAsDone(${m.rowIndex}, this, '${esc(projectName)}')"><i class="fas fa-check"></i> הושלם</button></td>
+       </tr>`).join('');
+   }
+   document.getElementById('missingModal').classList.add('active');
+ }
+
+
+ function closeModal(e) { document.getElementById('missingModal').classList.remove('active'); }
+
+
+ function markMissingAsDone(rowIndex, btn, projectName) {
+   if (!confirm('האם אתה בטוח שהחוסר הזה הושלם והתקבל אצלכם?')) return;
+   btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>...'; btn.disabled = true;
+  
+   google.script.run
+     .withSuccessHandler(res => {
+       if(res.success) {
+         if (res.forceRefresh) {
+           closeModal();
+           fetchData();
+         } else {
+           allMissing = allMissing.filter(m => m.rowIndex !== rowIndex);
+           showMissingModal(projectName);
+           renderSplitRadar(); renderFilters(); renderTable();
+         }
+       } else {
+         alert('שגיאה: ' + res.message); btn.innerHTML = '<i class="fas fa-check"></i> הושלם'; btn.disabled = false;
+       }
+     })
+     .withFailureHandler(err => {
+       alert('שגיאה בתקשורת: ' + err.message); btn.innerHTML = '<i class="fas fa-check"></i> הושלם'; btn.disabled = false;
+     })
+     .markMissingItemCompleted(rowIndex);
+ }
+
+
+ function esc(str) { return String(str||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;'); }
+</script>
+</body>
+</html>
